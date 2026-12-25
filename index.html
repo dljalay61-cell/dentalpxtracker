@@ -1,0 +1,1456 @@
+# dentalpxtracker
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dental Patient Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            clinical: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Clean custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Chrome & WebKit date/time input normalization */
+    input[type="date"],
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 2.375rem;
+      line-height: 1.25rem;
+    }
+    input[type="date"]::-webkit-date-and-time-value,
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: left;
+    }
+
+    /* Smooth animations */
+    .fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    .slide-in { animation: slideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+
+    .dropzone-active {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+    }
+
+    .cal-day-cell { min-height: 92px; }
+    @media (min-width: 768px) {
+      .cal-day-cell { min-height: 112px; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ================= HEADER ================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-clinical-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Tooth SVG icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5.2c1.2-1.1 2.7-1.7 4.2-1.2 2 .7 3.1 2.8 2.8 5.2-.3 2.6-1.5 5-2.1 7.6-.4 1.6-.7 3.2-1.7 3.2-.9 0-1.2-1.7-1.5-3.1-.3-1.2-.6-2.4-1.7-2.4s-1.4 1.2-1.7 2.4c-.3 1.4-.6 3.1-1.5 3.1-1 0-1.3-1.6-1.7-3.2-.6-2.6-1.8-5-2.1-7.6-.3-2.4.8-4.5 2.8-5.2 1.5-.5 3 .1 4.2 1.2Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">Dental Patient Tracker</h1>
+          <p class="text-xs text-slate-500">Clinical Schedule, Specializations &amp; Intraoral Photos</p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Segmented View Toggle -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" role="tablist" aria-label="View switcher">
+          <button id="btnViewList" type="button" role="tab" aria-selected="true"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-clinical-700 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+            </svg>
+            <span class="hidden sm:inline">Patient List</span>
+          </button>
+          <button id="btnViewCalendar" type="button" role="tab" aria-selected="false"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="hidden sm:inline">Calendar</span>
+          </button>
+        </div>
+
+        <!-- Export CSV -->
+        <button id="btnExportCsv" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition shadow-sm">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+
+        <!-- + Add Patient -->
+        <button id="btnAddPatient" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-clinical-600 hover:bg-clinical-700 transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          + Add Patient
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- Live KPI Summary Bar -->
+    <section aria-label="KPI Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Patients</p>
+          <p id="kpiTotal" class="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">0</p>
+          <p class="mt-1 text-xs text-slate-400">All tracked records</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 0a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">Today's Appointments</p>
+          <p id="kpiToday" class="mt-1.5 text-2xl sm:text-3xl font-bold text-clinical-600">0</p>
+          <p class="mt-1 text-xs text-slate-400">Dec 25, 2026</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-clinical-50 text-clinical-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">High-Risk Medical Flags</p>
+          <p id="kpiRisk" class="mt-1.5 text-2xl sm:text-3xl font-bold text-rose-600">0</p>
+          <p class="mt-1 text-xs text-slate-400">Precautions required</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zm9.303 3.376c.866 1.5-.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374l7.355-12.742c.866-1.5 3.032-1.5 3.898 0l7.355 12.742z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide">Unscheduled / Waitlist</p>
+          <p id="kpiWaitlist" class="mt-1.5 text-2xl sm:text-3xl font-bold text-indigo-600">0</p>
+          <p class="mt-1 text-xs text-slate-400">Potential patients</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PATIENT LIST / TABLE VIEW ================= -->
+    <div id="listViewSection" class="space-y-4">
+      <!-- Search & Filters -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
+        <div class="relative flex-1 max-w-lg">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search name, occupation, tooth #, specialization, procedure, or notes..."
+            class="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none transition" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5">
+            <label for="filterSpec" class="text-xs font-medium text-slate-500">Specialization:</label>
+            <select id="filterSpec" class="text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-clinical-500 outline-none">
+              <option value="All">All Specializations</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="filterStatus" class="text-xs font-medium text-slate-500">Status:</label>
+            <select id="filterStatus" class="text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus:bg-white focus:border-clinical-500 outline-none">
+              <option value="All">All Statuses</option>
+              <option value="Waitlist / Unscheduled">Waitlist / Unscheduled</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="In-Chair">In-Chair</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Table & Mobile Cards -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto hidden md:block">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Mouth Pic</th>
+                <th class="py-3.5 px-4">Patient Details</th>
+                <th class="py-3.5 px-4">Specialization &amp; Procedure</th>
+                <th class="py-3.5 px-4">Appointment</th>
+                <th class="py-3.5 px-4">Medical Flags</th>
+                <th class="py-3.5 px-4">Status</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="patientTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div id="patientCardList" class="md:hidden divide-y divide-slate-100"></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-14 px-6 text-center">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+          <h3 class="text-sm font-semibold text-slate-800">No matching patient records</h3>
+          <p class="text-xs text-slate-500 mt-1">Try adjusting your filters or click "+ Add Patient" to create a new record.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= INTERACTIVE MONTHLY CALENDAR VIEW ================= -->
+    <div id="calendarViewSection" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Calendar Grid -->
+      <section class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="calMonthTitle" class="text-base sm:text-lg font-bold text-slate-900">December 2026</h2>
+            <div class="flex flex-wrap items-center gap-2 mt-0.5">
+              <p class="text-[11px] text-slate-500">Color-coded by dental specialization</p>
+              <span id="calWaitlistBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">0 unscheduled</span>
+            </div>
+          </div>
+
+          <!-- Appointment -->
+          <div class="space-y-4">
+            <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+              Appointment
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="min-w-0">
+                <label for="apptDate" class="block text-xs font-medium text-slate-700 mb-1">Date (Optional)</label>
+                <input id="apptDate" type="date"
+                  class="w-full min-w-0 box-border px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none" />
+              </div>
+              <div class="min-w-0">
+                <label for="apptTime" class="block text-xs font-medium text-slate-700 mb-1">Time (Optional)</label>
+                <input id="apptTime" type="time"
+                  class="w-full min-w-0 box-border px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none" />
+              </div>
+              <div class="min-w-0">
+                <label for="status" class="block text-xs font-medium text-slate-700 mb-1">Status</label>
+                <select id="status" class="w-full min-w-0 box-border px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none">
+                  <option value="Waitlist / Unscheduled">Waitlist / Unscheduled</option>
+                  <option value="Scheduled">Scheduled</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="In-Chair">In-Chair</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Specialization & Dependent Procedure -->
+          <div class="space-y-4">
+            <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+              Specialization &amp; Procedure
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="specialization" class="block text-xs font-medium text-slate-700 mb-1">Specialization <span class="text-rose-500">*</span></label>
+                <select id="specialization" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none">
+                  <!-- Populated by JS -->
+                </select>
+              </div>
+
+              <div>
+                <label for="procedure" class="block text-xs font-medium text-slate-700 mb-1">Procedure <span class="text-rose-500">*</span></label>
+                <select id="procedure" required class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none">
+                  <!-- Dynamically populated based on Specialization -->
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="toothNumber" class="block text-xs font-medium text-slate-700 mb-1">Tooth Number / Site <span class="text-rose-500">*</span></label>
+                <input id="toothNumber" type="text" required placeholder="e.g., #38, #11-#12, Full Arch"
+                  class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Medical Risk Flags -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-semibold text-slate-700 uppercase tracking-wider border-b border-slate-100 pb-1.5">
+              Medical Risk Flags
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                <input type="checkbox" name="medFlag" value="Anticoagulants/Blood Thinners" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                Anticoagulants / Blood Thinners
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                <input type="checkbox" name="medFlag" value="Hypertension" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                Hypertension
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                <input type="checkbox" name="medFlag" value="Diabetes" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                Diabetes
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                <input type="checkbox" name="medFlag" value="Bisphosphonates" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                Bisphosphonates
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                <input type="checkbox" name="medFlag" value="Pregnancy" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                Pregnancy
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700">
+                <input type="checkbox" name="medFlag" value="Allergies" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                Allergies
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs font-medium text-slate-700 sm:col-span-2">
+                <input type="checkbox" name="medFlag" value="None" id="medFlagNone" class="rounded text-clinical-600 focus:ring-clinical-500 w-4 h-4" />
+                None
+              </label>
+            </div>
+          </div>
+
+          <!-- Mouth Picture Upload -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+              Mouth Picture Upload (Intraoral Photo)
+            </label>
+            <div id="dropzone"
+              class="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center transition cursor-pointer hover:border-clinical-400 bg-slate-50/60">
+              <input id="photoInput" type="file" accept="image/*" class="hidden" />
+
+              <div id="dropzoneEmpty" class="py-3 space-y-1.5">
+                <div class="w-11 h-11 mx-auto rounded-xl bg-clinical-50 text-clinical-600 flex items-center justify-center">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16l4.5-4.5a2 2 0 012.8 0L15 16m-2-2l2.5-2.5a2 2 0 012.8 0L21 15M4 6h16a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z"/>
+                  </svg>
+                </div>
+                <p class="text-sm font-medium text-slate-700">Click to upload or drag &amp; drop mouth picture</p>
+                <p class="text-xs text-slate-400">PNG, JPG, WebP — auto-resized (max 1000px) &amp; compressed</p>
+              </div>
+
+              <div id="dropzonePreview" class="hidden flex items-center gap-4 text-left">
+                <img id="photoPreviewImg" src="" alt="Mouth photo preview"
+                  class="w-20 h-20 rounded-xl object-cover border border-slate-200 shadow-sm shrink-0 bg-white" />
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-semibold text-slate-800 truncate">Mouth picture attached</p>
+                  <p id="photoSizeLabel" class="text-xs text-slate-500 mt-0.5">Compressed &amp; ready</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <button id="btnReplacePhoto" type="button"
+                      class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+                      Replace
+                    </button>
+                    <button id="btnRemovePhoto" type="button"
+                      class="text-xs font-medium px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100">
+                      Remove photo
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Clinical Notes -->
+          <div>
+            <label for="notes" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              Clinical Notes
+            </label>
+            <textarea id="notes" rows="3" placeholder="Findings, treatment plan, anesthesia details, post-op notes..."
+              class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:border-clinical-500 focus:ring-2 focus:ring-clinical-100 outline-none resize-none"></textarea>
+          </div>
+        </form>
+
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
+          <button id="btnCancelModal" type="button"
+            class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button id="btnSavePatient" type="submit" form="patientForm"
+            class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-clinical-600 hover:bg-clinical-700 transition shadow-sm">
+            Save Patient
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LIGHTBOX IMAGE VIEWER ================= -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm fade-in">
+    <div class="relative max-w-2xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <div>
+          <h3 id="lightboxTitle" class="text-sm font-bold text-slate-900">Patient Mouth Photo</h3>
+          <p id="lightboxSubtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="btnCloseLightbox" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close (ESC)">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="bg-slate-950 flex items-center justify-center max-h-[75vh] overflow-hidden p-2">
+        <img id="lightboxImg" src="" alt="Full-size mouth picture" class="max-h-[72vh] w-auto object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRM MODAL ================= -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[2px] fade-in">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zm9.303 3.376c.866 1.5-.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374l7.355-12.742c.866-1.5 3.032-1.5 3.898 0l7.355 12.742z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Delete Record</h3>
+          <p id="confirmMessage" class="text-xs text-slate-500 mt-1">Are you sure you want to remove this patient?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg fade-in">
+    <span id="toastText">Saved</span>
+  </div>
+
+  <!-- ================= APPLICATION LOGIC ================= -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'dental_patient_tracker_v3';
+      const TODAY_STR = '2026-12-25';
+
+      // Specialization -> Procedures mapping
+      const SPECIALIZATIONS = {
+        'Oral Surgery': [
+          'Simple Extraction',
+          'Moderate / Multi-Rooted Extraction',
+          'Surgical / Impacted Third Molar',
+          'Alveoloplasty',
+          'Incision & Drainage'
+        ],
+        'Restorative Dentistry': [
+          'Composite Restoration (Pasta)',
+          'Temporary Filling',
+          'Onlay / Inlay',
+          'Core Build-up'
+        ],
+        'Endodontics': [
+          'Root Canal Treatment (RCT)',
+          'Pulpotomy',
+          'Apexification',
+          'Retreatment'
+        ],
+        'Periodontics': [
+          'Oral Prophylaxis (Cleaning)',
+          'Deep Scaling & Root Planing',
+          'Gingivectomy',
+          'Periodontal Maintenance'
+        ],
+        'Prosthodontics': [
+          'Complete Denture',
+          'Removable Partial Denture (RPD)',
+          'Crown & Bridge',
+          'Denture Reline / Repair'
+        ],
+        'Orthodontics': [
+          'Braces Installation',
+          'Monthly Adjustment',
+          'Retainer Fitting',
+          'Debonding'
+        ],
+        'Pediatric Dentistry': [
+          'Fluoride Application',
+          'Pit & Fissure Sealant',
+          'Primary Tooth Extraction',
+          'Space Maintainer'
+        ]
+      };
+
+      // Color styles per Specialization
+      const SPEC_COLORS = {
+        'Oral Surgery':          { badge: 'bg-rose-50 text-rose-700 border-rose-200',       pill: 'bg-rose-100 text-rose-800 border-rose-200',       dot: 'bg-rose-500' },
+        'Restorative Dentistry': { badge: 'bg-blue-50 text-blue-700 border-blue-200',       pill: 'bg-blue-100 text-blue-800 border-blue-200',       dot: 'bg-blue-500' },
+        'Endodontics':           { badge: 'bg-purple-50 text-purple-700 border-purple-200', pill: 'bg-purple-100 text-purple-800 border-purple-200', dot: 'bg-purple-500' },
+        'Periodontics':          { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', pill: 'bg-emerald-100 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500' },
+        'Prosthodontics':        { badge: 'bg-amber-50 text-amber-700 border-amber-200',    pill: 'bg-amber-100 text-amber-800 border-amber-200',    dot: 'bg-amber-500' },
+        'Orthodontics':          { badge: 'bg-cyan-50 text-cyan-700 border-cyan-200',       pill: 'bg-cyan-100 text-cyan-800 border-cyan-200',       dot: 'bg-cyan-500' },
+        'Pediatric Dentistry':   { badge: 'bg-pink-50 text-pink-700 border-pink-200',       pill: 'bg-pink-100 text-pink-800 border-pink-200',       dot: 'bg-pink-500' }
+      };
+
+      // Pre-loaded 5 sample patients for December 2026
+      const SAMPLE_PATIENTS = [
+        {
+          id: 'px-101',
+          fullName: 'Elena Ramos',
+          age: '26',
+          gender: 'Female',
+          occupation: 'Software Engineer',
+          phone: '0917-482-1930',
+          apptDate: '2026-12-25',
+          apptTime: '09:00',
+          status: 'In-Chair',
+          specialization: 'Oral Surgery',
+          procedure: 'Surgical / Impacted Third Molar',
+          toothNumber: '#38',
+          medicalFlags: ['None'],
+          notes: 'Mesioangular impacted lower left 3rd molar. Surgical handpiece, bone file, and 3-0 silk sutures prepared.',
+          photo: ''
+        },
+        {
+          id: 'px-102',
+          fullName: 'Roberto Villanueva',
+          age: '61',
+          gender: 'Male',
+          occupation: 'Retired Teacher',
+          phone: '0928-610-4421',
+          apptDate: '2026-12-25',
+          apptTime: '11:00',
+          status: 'Checked-In',
+          specialization: 'Periodontics',
+          procedure: 'Deep Scaling & Root Planing',
+          toothNumber: 'Full Arch',
+          medicalFlags: ['Anticoagulants/Blood Thinners', 'Hypertension'],
+          notes: 'Low-dose aspirin (MD clearance verified). Monitor BP before starting quadrant scaling.',
+          photo: ''
+        },
+        {
+          id: 'px-103',
+          fullName: 'Clarissa Mendoza',
+          age: '34',
+          gender: 'Female',
+          occupation: 'Pharmacist',
+          phone: '0915-773-9024',
+          apptDate: '2026-12-26',
+          apptTime: '14:00',
+          status: 'Scheduled',
+          specialization: 'Restorative Dentistry',
+          procedure: 'Composite Restoration (Pasta)',
+          toothNumber: '#11-#12',
+          medicalFlags: ['None'],
+          notes: 'Class III mesial composite restorations. Shade A2 selected under natural daylight.',
+          photo: ''
+        },
+        {
+          id: 'px-104',
+          fullName: 'Marco Dela Cruz',
+          age: '45',
+          gender: 'Male',
+          occupation: 'Civil Engineer',
+          phone: '0920-334-8812',
+          apptDate: '2026-12-22',
+          apptTime: '10:30',
+          status: 'Completed',
+          specialization: 'Endodontics',
+          procedure: 'Root Canal Treatment (RCT)',
+          toothNumber: '#46',
+          medicalFlags: ['Diabetes'],
+          notes: 'Completed obturation with gutta-percha and bioceramic sealer. Scheduled for crown prep next month.',
+          photo: ''
+        },
+        {
+          id: 'px-105',
+          fullName: 'Sofia Bautista',
+          age: '19',
+          gender: 'Female',
+          occupation: 'University Student',
+          phone: '0919-550-2188',
+          apptDate: '2026-12-29',
+          apptTime: '15:30',
+          status: 'Scheduled',
+          specialization: 'Orthodontics',
+          procedure: 'Monthly Adjustment',
+          toothNumber: 'Upper & Lower Arch',
+          medicalFlags: ['Allergies'],
+          notes: 'Latex allergy — use nitrile gloves and non-latex elastics. Progress wire to 0.016x0.022 NiTi.',
+          photo: ''
+        }
+      ];
+
+      // State
+      let patients = [];
+      let currentView = 'list';
+      let currentImageBase64 = '';
+      let confirmCallback = null;
+      let calYear = 2026;
+      let calMonth = 11; // December (0-indexed)
+      let selectedDateStr = TODAY_STR;
+
+      // DOM refs
+      const listViewSection = document.getElementById('listViewSection');
+      const calendarViewSection = document.getElementById('calendarViewSection');
+      const btnViewList = document.getElementById('btnViewList');
+      const btnViewCalendar = document.getElementById('btnViewCalendar');
+
+      const kpiTotal = document.getElementById('kpiTotal');
+      const kpiToday = document.getElementById('kpiToday');
+      const kpiRisk = document.getElementById('kpiRisk');
+      const kpiWaitlist = document.getElementById('kpiWaitlist');
+      const calWaitlistBadge = document.getElementById('calWaitlistBadge');
+      const searchInput = document.getElementById('searchInput');
+      const filterSpec = document.getElementById('filterSpec');
+      const filterStatus = document.getElementById('filterStatus');
+      const patientTableBody = document.getElementById('patientTableBody');
+      const patientCardList = document.getElementById('patientCardList');
+      const emptyState = document.getElementById('emptyState');
+
+      const calMonthTitle = document.getElementById('calMonthTitle');
+      const calendarLegend = document.getElementById('calendarLegend');
+      const calendarGrid = document.getElementById('calendarGrid');
+      const sidePanelDateTitle = document.getElementById('sidePanelDateTitle');
+      const sidePanelCount = document.getElementById('sidePanelCount');
+      const sidePanelList = document.getElementById('sidePanelList');
+
+      const patientModal = document.getElementById('patientModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const patientForm = document.getElementById('patientForm');
+      const recordIdInput = document.getElementById('recordId');
+      const specSelect = document.getElementById('specialization');
+      const procSelect = document.getElementById('procedure');
+
+      const dropzone = document.getElementById('dropzone');
+      const photoInput = document.getElementById('photoInput');
+      const dropzoneEmpty = document.getElementById('dropzoneEmpty');
+      const dropzonePreview = document.getElementById('dropzonePreview');
+      const photoPreviewImg = document.getElementById('photoPreviewImg');
+      const photoSizeLabel = document.getElementById('photoSizeLabel');
+
+      const lightboxModal = document.getElementById('lightboxModal');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxSubtitle = document.getElementById('lightboxSubtitle');
+
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmTitle = document.getElementById('confirmTitle');
+      const confirmMessage = document.getElementById('confirmMessage');
+
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+
+      // Helpers
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+      // Persistence with Chrome Incognito / restricted storage detection
+      let storageAvailable = true;
+      function checkStorageAvailability() {
+        try {
+          const testKey = '__chrome_storage_test__';
+          localStorage.setItem(testKey, '1');
+          localStorage.removeItem(testKey);
+          return true;
+        } catch (err) {
+          console.warn('localStorage unavailable:', err);
+          return false;
+        }
+      }
+
+      function loadPatients() {
+        storageAvailable = checkStorageAvailability();
+        if (!storageAvailable) {
+          patients = [...SAMPLE_PATIENTS];
+          showToast('Note: Browser storage is restricted (e.g., Incognito). Changes will not persist after closing.');
+          return;
+        }
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            patients = JSON.parse(raw);
+          } else {
+            patients = [...SAMPLE_PATIENTS];
+            savePatients();
+          }
+        } catch (err) {
+          console.error(err);
+          patients = [...SAMPLE_PATIENTS];
+          showToast('Could not read saved data. Loaded sample records.');
+        }
+      }
+
+      function savePatients() {
+        if (!storageAvailable) {
+          showToast('Running in temporary mode — use Export CSV to back up your list.');
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+        } catch (err) {
+          if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+            showToast('Storage full! Remove older mouth photos or export CSV to free space.');
+          } else {
+            console.error(err);
+            showToast('Could not save changes to browser storage.');
+          }
+        }
+      }
+
+      function hasHighRisk(px) {
+        return Array.isArray(px.medicalFlags) && px.medicalFlags.some(f => f && f !== 'None');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        confirmCallback = onConfirm;
+        confirmModal.classList.remove('hidden');
+      }
+
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmCallback = null;
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmModal.classList.add('hidden');
+        confirmCallback = null;
+      });
+
+      // Populate Specialization & Legend
+      function initSpecializations() {
+        const specs = Object.keys(SPECIALIZATIONS);
+        filterSpec.innerHTML = '<option value="All">All Specializations</option>' +
+          specs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+        specSelect.innerHTML = specs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+        calendarLegend.innerHTML = specs.map(s => {
+          const st = getSpecStyle(s);
+          return `<span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full ${st.dot}"></span>${escapeHtml(s)}</span>`;
+        }).join('');
+
+        populateProceduresForSpec(specs[0]);
+      }
+
+      function populateProceduresForSpec(spec, preserveProc = '') {
+        const list = SPECIALIZATIONS[spec] || [];
+        let html = list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+        if (preserveProc && !list.includes(preserveProc)) {
+          html += `<option value="${escapeHtml(preserveProc)}">${escapeHtml(preserveProc)}</option>`;
+        }
+        procSelect.innerHTML = html;
+        if (preserveProc) procSelect.value = preserveProc;
+      }
+
+      specSelect.addEventListener('change', () => {
+        populateProceduresForSpec(specSelect.value);
+      });
+
+      // Persistence
+      function loadPatients() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            patients = JSON.parse(raw);
+          } else {
+            patients = [...SAMPLE_PATIENTS];
+            savePatients();
+          }
+        } catch (err) {
+          console.error(err);
+          patients = [...SAMPLE_PATIENTS];
+        }
+      }
+
+      function savePatients() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+        } catch (err) {
+          console.error(err);
+          showToast('Storage quota reached! Try removing older photos.');
+        }
+      }
+
+      // Image compression (max 1000px, JPEG 0.72)
+      function compressImageFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Could not read file.'));
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image file.'));
+            img.onload = () => {
+              const MAX_DIM = 1000;
+              let { width, height } = img;
+              if (width > MAX_DIM || height > MAX_DIM) {
+                if (width > height) {
+                  height = Math.round((height * MAX_DIM) / width);
+                  width = MAX_DIM;
+                } else {
+                  width = Math.round((width * MAX_DIM) / height);
+                  height = MAX_DIM;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+              const approxKb = Math.round((dataUrl.length * 3) / 4 / 1024);
+              resolve({ dataUrl, approxKb });
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function setPreviewImage(base64, label = 'Mouth picture attached') {
+        currentImageBase64 = base64 || '';
+        if (currentImageBase64) {
+          photoPreviewImg.src = currentImageBase64;
+          photoSizeLabel.textContent = label;
+          dropzoneEmpty.classList.add('hidden');
+          dropzonePreview.classList.remove('hidden');
+        } else {
+          photoPreviewImg.src = '';
+          photoInput.value = '';
+          dropzoneEmpty.classList.remove('hidden');
+          dropzonePreview.classList.add('hidden');
+        }
+      }
+
+      async function handleImageUpload(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a PNG, JPG, or WebP image.');
+          return;
+        }
+        try {
+          const { dataUrl, approxKb } = await compressImageFile(file);
+          setPreviewImage(dataUrl, `Compressed to ~${approxKb} KB`);
+        } catch (err) {
+          showToast(err.message || 'Image upload failed.');
+        }
+      }
+
+      // KPIs
+      function updateKPIs() {
+        kpiTotal.textContent = patients.length;
+        kpiToday.textContent = patients.filter(p => p.apptDate === TODAY_STR).length;
+        kpiRisk.textContent = patients.filter(hasHighRisk).length;
+        const waitlistCount = patients.filter(p => !p.apptDate || p.status === 'Waitlist / Unscheduled').length;
+        kpiWaitlist.textContent = waitlistCount;
+        if (calWaitlistBadge) {
+          calWaitlistBadge.textContent = `${waitlistCount} unscheduled / waitlist`;
+        }
+      }
+
+      // Filtering & List Render
+      function getFilteredPatients() {
+        const q = searchInput.value.trim().toLowerCase();
+        const spec = filterSpec.value;
+        const status = filterStatus.value;
+
+        return patients.filter(px => {
+          const matchesQ = !q ||
+            (px.fullName || '').toLowerCase().includes(q) ||
+            (px.occupation || '').toLowerCase().includes(q) ||
+            (px.toothNumber || '').toLowerCase().includes(q) ||
+            (px.specialization || '').toLowerCase().includes(q) ||
+            (px.procedure || '').toLowerCase().includes(q) ||
+            (px.notes || '').toLowerCase().includes(q);
+          const matchesSpec = spec === 'All' || px.specialization === spec;
+          const matchesStatus = status === 'All' || px.status === status;
+          return matchesQ && matchesSpec && matchesStatus;
+        }).sort((a, b) => {
+          if (!a.apptDate && !b.apptDate) return 0;
+          if (!a.apptDate) return 1;
+          if (!b.apptDate) return -1;
+          return `${a.apptDate} ${a.apptTime || ''}`.localeCompare(`${b.apptDate} ${b.apptTime || ''}`);
+        });
+      }
+
+      function renderList() {
+        const list = getFilteredPatients();
+        if (list.length === 0) {
+          patientTableBody.innerHTML = '';
+          patientCardList.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        // Desktop table
+        patientTableBody.innerHTML = list.map(px => {
+          const imgSrc = px.photo || getPlaceholderSvg(px.fullName);
+          const st = getSpecStyle(px.specialization);
+          const flags = (px.medicalFlags || []).filter(f => f !== 'None');
+          const flagsHtml = flags.length
+            ? flags.map(f => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(f)}</span>`).join(' ')
+            : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">None</span>`;
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 px-4">
+                <button type="button" data-action="lightbox" data-id="${px.id}"
+                  class="group relative w-12 h-12 rounded-xl overflow-hidden border border-slate-200 bg-white block focus:outline-none focus:ring-2 focus:ring-clinical-500">
+                  <img src="${imgSrc}" alt="${escapeHtml(px.fullName)}" class="w-full h-full object-cover" />
+                  <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/30 transition flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                  </div>
+                </button>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="font-semibold text-slate-900">${escapeHtml(px.fullName)}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(px.age)}y • ${escapeHtml(px.gender)}${px.occupation ? ' • ' + escapeHtml(px.occupation) : ''}</div>
+                ${px.phone ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(px.phone)}</div>` : ''}
+              </td>
+              <td class="py-3.5 px-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${st.badge}">${escapeHtml(px.specialization)}</span>
+                <div class="text-xs font-medium text-slate-800 mt-1">${escapeHtml(px.procedure)}</div>
+                <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Site: ${escapeHtml(px.toothNumber)}</div>
+              </td>
+              <td class="py-3.5 px-4 whitespace-nowrap text-xs">
+                <div class="font-semibold ${px.apptDate ? 'text-slate-800' : 'text-indigo-600'}">${formatReadableDate(px.apptDate)}</div>
+                <div class="text-slate-500 mt-0.5">${px.apptTime ? formatTime12h(px.apptTime) : (px.apptDate ? 'Time TBD' : 'TBD')}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="flex flex-wrap gap-1 max-w-[180px]">${flagsHtml}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                <select data-action="status" data-id="${px.id}"
+                  class="text-xs font-semibold rounded-lg border px-2.5 py-1.5 outline-none cursor-pointer transition ${getStatusSelectClasses(px.status)}">
+                  <option value="Waitlist / Unscheduled" ${px.status === 'Waitlist / Unscheduled' ? 'selected' : ''}>Waitlist / Unscheduled</option>
+                  <option value="Scheduled" ${px.status === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                  <option value="Confirmed" ${px.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                  <option value="In-Chair" ${px.status === 'In-Chair' ? 'selected' : ''}>In-Chair</option>
+                  <option value="Completed" ${px.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                  <option value="Cancelled" ${px.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                </select>
+              </td>
+              <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                <button type="button" data-action="edit" data-id="${px.id}" title="Edit"
+                  class="p-1.5 rounded-lg text-slate-500 hover:text-clinical-700 hover:bg-clinical-50 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+                <button type="button" data-action="delete" data-id="${px.id}" title="Delete"
+                  class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition ml-1">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"/>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Mobile cards
+        patientCardList.innerHTML = list.map(px => {
+          const imgSrc = px.photo || getPlaceholderSvg(px.fullName);
+          const st = getSpecStyle(px.specialization);
+          const flags = (px.medicalFlags || []).filter(f => f !== 'None');
+          const flagsHtml = flags.length
+            ? flags.map(f => `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(f)}</span>`).join(' ')
+            : `<span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">No Flags</span>`;
+
+          return `
+            <div class="p-4 space-y-3">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="lightbox" data-id="${px.id}"
+                  class="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0">
+                  <img src="${imgSrc}" alt="${escapeHtml(px.fullName)}" class="w-full h-full object-cover" />
+                </button>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <h4 class="font-semibold text-slate-900 text-sm truncate">${escapeHtml(px.fullName)}</h4>
+                    <span class="font-bold text-slate-800 text-[11px] bg-slate-100 px-2 py-0.5 rounded-md shrink-0">${escapeHtml(px.toothNumber)}</span>
+                  </div>
+                  <p class="text-xs text-slate-500">${escapeHtml(px.age)}y • ${escapeHtml(px.gender)}${px.occupation ? ' • ' + escapeHtml(px.occupation) : ''}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.badge}">${escapeHtml(px.specialization)}</span>
+                    <span class="text-[11px] font-medium text-slate-700">${escapeHtml(px.procedure)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span class="${px.apptDate ? '' : 'text-indigo-600 font-medium'}">${px.apptDate ? `${formatReadableDate(px.apptDate)} • ${px.apptTime ? formatTime12h(px.apptTime) : 'Time TBD'}` : 'Unscheduled (TBD)'}</span>
+                <div class="flex flex-wrap gap-1">${flagsHtml}</div>
+              </div>
+              ${px.notes ? `<p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(px.notes)}</p>` : ''}
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <select data-action="status" data-id="${px.id}"
+                  class="text-xs font-semibold rounded-lg border px-2 py-1.5 outline-none ${getStatusSelectClasses(px.status)}">
+                  <option value="Waitlist / Unscheduled" ${px.status === 'Waitlist / Unscheduled' ? 'selected' : ''}>Waitlist / Unscheduled</option>
+                  <option value="Scheduled" ${px.status === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                  <option value="Confirmed" ${px.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                  <option value="In-Chair" ${px.status === 'In-Chair' ? 'selected' : ''}>In-Chair</option>
+                  <option value="Completed" ${px.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                  <option value="Cancelled" ${px.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                </select>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-action="edit" data-id="${px.id}" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700">Edit</button>
+                  <button type="button" data-action="delete" data-id="${px.id}" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-rose-50 text-rose-600">Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Calendar Rendering
+      function renderCalendar() {
+        const monthDate = new Date(calYear, calMonth, 1);
+        calMonthTitle.textContent = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+        const firstDay = monthDate.getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+        const byDate = {};
+        patients.forEach(px => {
+          if (!px.apptDate) return;
+          if (!byDate[px.apptDate]) byDate[px.apptDate] = [];
+          byDate[px.apptDate].push(px);
+        });
+
+        let html = '';
+        for (let i = 0; i < firstDay; i++) {
+          html += `<div class="cal-day-cell bg-slate-50/50"></div>`;
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const isToday = dateStr === TODAY_STR;
+          const isSelected = dateStr === selectedDateStr;
+          const appts = (byDate[dateStr] || []).sort((a, b) => (a.apptTime || '').localeCompare(b.apptTime || ''));
+
+          const pillsHtml = appts.slice(0, 3).map(px => {
+            const st = getSpecStyle(px.specialization);
+            return `<div class="truncate px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${st.pill}">
+              ${escapeHtml(formatTime12h(px.apptTime))} ${escapeHtml(px.fullName.split(' ')[0])}
+            </div>`;
+          }).join('');
+
+          const moreHtml = appts.length > 3
+            ? `<div class="text-[10px] font-semibold text-slate-500 pl-1">+${appts.length - 3} more</div>`
+            : '';
+
+          html += `
+            <button type="button" data-cal-date="${dateStr}"
+              class="cal-day-cell p-1.5 sm:p-2 text-left flex flex-col gap-1 transition focus:outline-none hover:bg-clinical-50/50 ${isSelected ? 'bg-clinical-50 ring-2 ring-inset ring-clinical-500' : 'bg-white'}">
+              <div class="flex items-center justify-between">
+                <span class="w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-semibold ${isToday ? 'bg-clinical-600 text-white' : (isSelected ? 'text-clinical-800' : 'text-slate-700')}">
+                  ${day}
+                </span>
+                ${appts.length ? `<span class="text-[10px] font-bold text-slate-400">${appts.length}</span>` : ''}
+              </div>
+              <div class="space-y-1 overflow-hidden w-full">${pillsHtml}${moreHtml}</div>
+            </button>
+          `;
+        }
+
+        calendarGrid.innerHTML = html;
+        renderSidePanel(selectedDateStr, byDate[selectedDateStr] || []);
+      }
+
+      function renderSidePanel(dateStr, appts) {
+        sidePanelDateTitle.textContent = formatReadableDate(dateStr);
+        sidePanelCount.textContent = `${appts.length} appointment${appts.length === 1 ? '' : 's'}`;
+
+        if (appts.length === 0) {
+          sidePanelList.innerHTML = `
+            <div class="py-10 text-center">
+              <p class="text-xs font-medium text-slate-500">No appointments scheduled on this date.</p>
+              <p class="text-[11px] text-slate-400 mt-1">Click "+ Schedule on this day" to book a patient.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const sorted = [...appts].sort((a, b) => (a.apptTime || '').localeCompare(b.apptTime || ''));
+        sidePanelList.innerHTML = sorted.map(px => {
+          const imgSrc = px.photo || getPlaceholderSvg(px.fullName);
+          const st = getSpecStyle(px.specialization);
+          return `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+              <div class="flex items-start gap-3">
+                <button type="button" data-action="lightbox" data-id="${px.id}"
+                  class="w-11 h-11 rounded-xl overflow-hidden border border-slate-200 shrink-0 bg-white">
+                  <img src="${imgSrc}" alt="${escapeHtml(px.fullName)}" class="w-full h-full object-cover" />
+                </button>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-clinical-700">${escapeHtml(formatTime12h(px.apptTime))}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${st.badge}">${escapeHtml(px.specialization)}</span>
+                  </div>
+                  <h4 class="text-sm font-semibold text-slate-900 truncate mt-0.5">${escapeHtml(px.fullName)}</h4>
+                  <p class="text-xs text-slate-600 truncate">${escapeHtml(px.procedure)} • ${escapeHtml(px.toothNumber)}</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Status: ${escapeHtml(px.status)}</p>
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70">
+                <button type="button" data-action="edit" data-id="${px.id}"
+                  class="px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+                  Quick Edit
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        updateKPIs();
+        renderList();
+        if (currentView === 'calendar') renderCalendar();
+      }
+
+      // Modal Open/Close
+      function openModal(px = null, prefillDate = null) {
+        patientForm.reset();
+        setPreviewImage('');
+        if (px) {
+          modalTitle.textContent = 'Edit Patient Record';
+          recordIdInput.value = px.id;
+          document.getElementById('fullName').value = px.fullName || '';
+          document.getElementById('age').value = px.age || '';
+          document.getElementById('gender').value = px.gender || 'Female';
+          document.getElementById('occupation').value = px.occupation || '';
+          document.getElementById('phone').value = px.phone || '';
+          document.getElementById('apptDate').value = px.apptDate || '';
+          document.getElementById('apptTime').value = px.apptTime || '';
+          document.getElementById('status').value = px.status || 'Waitlist / Unscheduled';
+
+          specSelect.value = px.specialization || 'Oral Surgery';
+          populateProceduresForSpec(specSelect.value, px.procedure || '');
+
+          document.getElementById('toothNumber').value = px.toothNumber || '';
+          document.getElementById('notes').value = px.notes || '';
+
+          const flags = px.medicalFlags || [];
+          document.querySelectorAll('input[name="medFlag"]').forEach(cb => {
+            cb.checked = flags.includes(cb.value);
+          });
+          if (px.photo) setPreviewImage(px.photo, 'Saved mouth picture attached');
+        } else {
+          modalTitle.textContent = 'Add New Patient';
+          recordIdInput.value = '';
+          document.getElementById('apptDate').value = prefillDate || '';
+          document.getElementById('apptTime').value = '';
+          document.getElementById('status').value = prefillDate ? 'Scheduled' : 'Waitlist / Unscheduled';
+          specSelect.value = 'Oral Surgery';
+          populateProceduresForSpec('Oral Surgery');
+          document.getElementById('medFlagNone').checked = true;
+        }
+        patientModal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        patientModal.classList.add('hidden');
+      }
+
+      // Exclusive "None" checkbox logic
+      document.querySelectorAll('input[name="medFlag"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const noneCb = document.getElementById('medFlagNone');
+          if (cb === noneCb && cb.checked) {
+            document.querySelectorAll('input[name="medFlag"]').forEach(other => {
+              if (other !== noneCb) other.checked = false;
+            });
+          } else if (cb !== noneCb && cb.checked) {
+            noneCb.checked = false;
+          }
+        });
+      });
+
+      // Form Submit
+      patientForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = recordIdInput.value || ('px-' + Date.now());
+        const flags = Array.from(document.querySelectorAll('input[name="medFlag"]:checked')).map(cb => cb.value);
+
+        const record = {
+          id,
+          fullName: document.getElementById('fullName').value.trim(),
+          age: document.getElementById('age').value.trim(),
+          gender: document.getElementById('gender').value,
+          occupation: document.getElementById('occupation').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          apptDate: document.getElementById('apptDate').value,
+          apptTime: document.getElementById('apptTime').value,
+          status: document.getElementById('status').value,
+          specialization: specSelect.value,
+          procedure: procSelect.value,
+          toothNumber: document.getElementById('toothNumber').value.trim(),
+          medicalFlags: flags.length ? flags : ['None'],
+          notes: document.getElementById('notes').value.trim(),
+          photo: currentImageBase64
+        };
+
+        const idx = patients.findIndex(p => p.id === id);
+        if (idx >= 0) {
+          patients[idx] = record;
+          showToast('Patient record updated.');
+        } else {
+          patients.unshift(record);
+          showToast('Patient added successfully.');
+        }
+
+        if (record.apptDate) selectedDateStr = record.apptDate;
+        savePatients();
+        renderAll();
+        closeModal();
+      });
+
+      // Delegated Action Handlers
+      function handleActionClick(e) {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const { action, id } = target.dataset;
+        const px = patients.find(p => p.id === id);
+        if (!px) return;
+
+        if (action === 'edit') {
+          openModal(px);
+        } else if (action === 'delete') {
+          openConfirm(
+            'Delete Patient Record',
+            `Remove ${px.fullName} (${px.procedure}) from your tracker?`,
+            () => {
+              patients = patients.filter(p => p.id !== id);
+              savePatients();
+              renderAll();
+              showToast('Patient record deleted.');
+            }
+          );
+        } else if (action === 'lightbox') {
+          lightboxImg.src = px.photo || getPlaceholderSvg(px.fullName);
+          lightboxTitle.textContent = px.fullName;
+          lightboxSubtitle.textContent = `${px.specialization} • ${px.procedure} • ${px.toothNumber}`;
+          lightboxModal.classList.remove('hidden');
+        }
+      }
+
+      function handleStatusChange(e) {
+        const target = e.target;
+        if (target.dataset.action !== 'status') return;
+        const px = patients.find(p => p.id === target.dataset.id);
+        if (!px) return;
+        px.status = target.value;
+        savePatients();
+        renderAll();
+        showToast(`Status updated to ${px.status}.`);
+      }
+
+      patientTableBody.addEventListener('click', handleActionClick);
+      patientCardList.addEventListener('click', handleActionClick);
+      sidePanelList.addEventListener('click', handleActionClick);
+      patientTableBody.addEventListener('change', handleStatusChange);
+      patientCardList.addEventListener('change', handleStatusChange);
+
+      // Calendar Listeners
+      calendarGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cal-date]');
+        if (!btn) return;
+        selectedDateStr = btn.dataset.calDate;
+        renderCalendar();
+      });
+
+      document.getElementById('btnCalPrev').addEventListener('click', () => {
+        calMonth--;
+        if (calMonth < 0) { calMonth = 11; calYear--; }
+        renderCalendar();
+      });
+      document.getElementById('btnCalNext').addEventListener('click', () => {
+        calMonth++;
+        if (calMonth > 11) { calMonth = 0; calYear++; }
+        renderCalendar();
+      });
+      document.getElementById('btnCalToday').addEventListener('click', () => {
+        calYear = 2026;
+        calMonth = 11;
+        selectedDateStr = TODAY_STR;
+        renderCalendar();
+      });
+      document.getElementById('btnScheduleOnDay').addEventListener('click', () => {
+        openModal(null, selectedDateStr);
+      });
+
+      // CSV Export (excludes raw base64 image strings)
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        if (patients.length === 0) {
+          showToast('No records to export.');
+          return;
+        }
+        const headers = [
+          'Full Name', 'Age', 'Gender', 'Occupation', 'Contact Number',
+          'Specialization', 'Procedure', 'Tooth # / Site',
+          'Appointment Date', 'Appointment Time', 'Status',
+          'Medical Flags', 'Has Mouth Photo', 'Clinical Notes'
+        ];
+        const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const rows = patients.map(p => [
+          p.fullName, p.age, p.gender, p.occupation, p.phone,
+          p.specialization, p.procedure, p.toothNumber,
+          p.apptDate, p.apptTime, p.status,
+          (p.medicalFlags || []).join('; '),
+          p.photo ? 'Yes' : 'No',
+          p.notes
+        ].map(esc).join(','));
+
+        const csv = [headers.map(esc).join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `dental-patient-tracker-${TODAY_STR}.csv`;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 150);
+        showToast('CSV exported successfully.');
+      });
+
+      // Dropzone Listeners
+      dropzone.addEventListener('click', (e) => {
+        if (e.target.closest('#btnRemovePhoto') || e.target.closest('#btnReplacePhoto')) return;
+        photoInput.click();
+      });
+      document.getElementById('btnReplacePhoto').addEventListener('click', (e) => {
+        e.stopPropagation();
+        photoInput.click();
+      });
+      document.getElementById('btnRemovePhoto').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPreviewImage('');
+      });
+      photoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageUpload(e.target.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dropzone-active');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleImageUpload(file);
+      });
+
+      // ESC key support for lightbox & modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          lightboxModal.classList.add('hidden');
+          confirmModal.classList.add('hidden');
+          closeModal();
+        }
+      });
+
+      // General UI Listeners
+      btnViewList.addEventListener('click', () => switchView('list'));
+      btnViewCalendar.addEventListener('click', () => switchView('calendar'));
+      document.getElementById('btnAddPatient').addEventListener('click', () => openModal(null));
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+      document.getElementById('modalBackdrop').addEventListener('click', closeModal);
+
+      document.getElementById('btnCloseLightbox').addEventListener('click', () => lightboxModal.classList.add('hidden'));
+      lightboxModal.addEventListener('click', (e) => {
+        if (e.target === lightboxModal) lightboxModal.classList.add('hidden');
+      });
+
+      searchInput.addEventListener('input', renderList);
+      filterSpec.addEventListener('change', renderList);
+      filterStatus.addEventListener('change', renderList);
+
+      // Initialize
+      initSpecializations();
+      loadPatients();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
