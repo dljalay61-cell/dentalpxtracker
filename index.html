@@ -51,9 +51,9 @@
       text-align: left;
     }
 
-    /* Smooth animations */
-    .fade-in { animation: fadeIn 0.2s ease-out forwards; }
-    .slide-in { animation: slideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    /* Smooth modal & drawer transitions */
+    .modal-enter { animation: fadeIn 0.2s ease-out forwards; }
+    .panel-enter { animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
     @keyframes fadeIn {
       from { opacity: 0; }
@@ -69,7 +69,8 @@
       background-color: #eff6ff !important;
     }
 
-    .cal-day-cell { min-height: 92px; }
+    /* Calendar day cell min height for clean pill display */
+    /cal-day-cell { min-height: 92px; }
     @media (min-width: 768px) {
       .cal-day-cell { min-height: 112px; }
     }
@@ -123,13 +124,13 @@
           <span class="hidden sm:inline">Export CSV</span>
         </button>
 
-        <!-- + Add Patient -->
+        <!-- Add Patient -->
         <button id="btnAddPatient" type="button"
           class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-clinical-600 hover:bg-clinical-700 transition shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
           </svg>
-          + Add Patient
+          Add Patient
         </button>
       </div>
     </div>
@@ -138,7 +139,7 @@
   <!-- ================= MAIN CONTENT ================= -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
 
-    <!-- Live KPI Summary Bar -->
+    <!-- Live KPI Summary Dashboard -->
     <section aria-label="KPI Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-start justify-between">
         <div>
@@ -258,7 +259,7 @@
             </svg>
           </div>
           <h3 class="text-sm font-semibold text-slate-800">No matching patient records</h3>
-          <p class="text-xs text-slate-500 mt-1">Try adjusting your filters or click "+ Add Patient" to create a new record.</p>
+          <p class="text-xs text-slate-500 mt-1">Try adjusting your filters or click "Add Patient" to create a new record.</p>
         </div>
       </section>
     </div>
