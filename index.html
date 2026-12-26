@@ -139,7 +139,7 @@
   <!-- ================= MAIN CONTENT ================= -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
 
-    <!-- Live KPI Summary Dashboard -->
+    <!-- KPI Summary Dashboard -->
     <section aria-label="KPI Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex items-start justify-between">
         <div>
@@ -147,6 +147,12 @@
           <p id="kpiTotal" class="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">0</p>
           <p class="mt-1 text-xs text-slate-400">All tracked records</p>
         </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 0a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </div>
+      </div>
         <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m6-4a4 4 0 11-8 0 4 4 0 018 0zm6 0a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -616,7 +622,7 @@
             Cancel
           </button>
           <button id="btnSavePatient" type="submit" form="patientForm"
-            class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-clinical-600 hover:bg-clinical-700 transition shadow-sm">
+            class="px-5 py-2 rounded-xl text-sm font-semibold text-black bg-clinical-600 hover:bg-clinical-700 transition shadow-sm">
             Save Patient
           </button>
         </div>
