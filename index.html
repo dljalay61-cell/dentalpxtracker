@@ -32,7 +32,7 @@
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold leading-tight text-slate-900">Dental Patient Tracker</h1>
-          <p class="text-xs text-slate-500">Waitlist, Calendar &amp; Pre-Op Essentials</p>
+          <p class="text-xs text-slate-500">Waitlist, Calendar &amp; Multi-Procedure Ready</p>
         </div>
       </div>
 
@@ -62,9 +62,9 @@
     <!-- KPI Cards -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div class="bg-white rounded-xl border border-slate-200 p-3.5">
-        <p class="text-xs font-medium text-slate-500">Total Patients</p>
+        <p class="text-xs font-medium text-slate-500">Total Entries</p>
         <p id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
-        <p class="text-[11px] text-slate-400">All tracked records</p>
+        <p class="text-[11px] text-slate-400">All tracked procedures</p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-3.5">
         <p class="text-xs font-medium text-slate-500">Waitlist / Unscheduled</p>
@@ -329,13 +329,18 @@
         ></textarea>
       </div>
 
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-        <button id="cancelModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
-          Cancel
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button id="modalAddAnotherProcBtn" type="button" class="hidden px-3 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs sm:text-sm font-medium">
+          + Add Another Procedure
         </button>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-          Save Patient
-        </button>
+        <div class="flex justify-end gap-2 ml-auto">
+          <button id="cancelModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+            Save Patient
+          </button>
+        </div>
       </div>
     </form>
   </div>
@@ -374,7 +379,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     function loadPatients() {
@@ -449,14 +454,21 @@
       m.classList.remove('flex');
     }
 
-    function openModal(patient = null, prefillDate = '') {
+    function openModal(patient = null, prefillDate = '', isNewProcedureClone = false) {
       document.getElementById('patientForm').reset();
-      document.getElementById('editId').value = patient ? patient.id : '';
-      document.getElementById('modalTitle').textContent = patient ? 'Edit Patient' : 'Add Patient';
+      const isEditing = Boolean(patient && !isNewProcedureClone);
+
+      document.getElementById('editId').value = isEditing ? patient.id : '';
+      document.getElementById('modalTitle').textContent = isNewProcedureClone
+        ? `Add Another Procedure — ${patient.name}`
+        : (isEditing ? 'Edit Patient' : 'Add Patient');
+
+      const addAnotherBtn = document.getElementById('modalAddAnotherProcBtn');
+      addAnotherBtn.classList.toggle('hidden', !isEditing);
 
       const defaultSpec = patient?.spec || 'Oral Surgery';
       document.getElementById('pSpec').value = defaultSpec;
-      updateProcedureOptions(defaultSpec, patient?.proc || '');
+      updateProcedureOptions(defaultSpec, isNewProcedureClone ? '' : (patient?.proc || ''));
 
       document.getElementById('pName').value = patient?.name || '';
       document.getElementById('pAge').value = patient?.age || '';
@@ -465,14 +477,16 @@
       document.getElementById('pContact').value = patient?.contact || '';
       document.getElementById('pDate').value = patient?.date || prefillDate || '';
       document.getElementById('pTime').value = patient?.time || '';
-      document.getElementById('pStatus').value = patient?.status || (prefillDate ? 'Scheduled' : 'Waitlist / Unscheduled');
+      document.getElementById('pStatus').value = isNewProcedureClone
+        ? (patient?.date ? 'Scheduled' : 'Waitlist / Unscheduled')
+        : (patient?.status || (prefillDate ? 'Scheduled' : 'Waitlist / Unscheduled'));
       document.getElementById('pTier').value = patient?.tier || 'Simple';
-      document.getElementById('pTooth').value = patient?.tooth || '';
+      document.getElementById('pTooth').value = isNewProcedureClone ? '' : (patient?.tooth || '');
       document.getElementById('pBP').value = patient?.bp || '';
       document.getElementById('pFlags').value = patient?.flags || '';
       document.getElementById('pConsent').checked = Boolean(patient?.consent);
       document.getElementById('pXray').checked = Boolean(patient?.xray);
-      document.getElementById('pNotes').value = patient?.notes || '';
+      document.getElementById('pNotes').value = isNewProcedureClone ? '' : (patient?.notes || '');
 
       modalPhotoData = patient?.photo || '';
       syncModalPhotoPreview();
@@ -587,6 +601,7 @@
                 </select>
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                <button type="button" data-clone-id="${escapeHtml(p.id)}" class="text-xs font-medium text-emerald-700 hover:underline" title="Add another procedure for this patient">+ Proc</button>
                 <button type="button" data-edit-id="${escapeHtml(p.id)}" class="text-xs font-medium text-blue-600 hover:underline">Edit</button>
                 <button type="button" data-del-id="${escapeHtml(p.id)}" class="text-xs font-medium text-rose-600 hover:underline">Delete</button>
               </td>
@@ -611,6 +626,12 @@
           }
         });
       });
+      tbody.querySelectorAll('button[data-clone-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = patients.find(x => x.id === btn.dataset.cloneId);
+          if (p) openModal(p, '', true);
+        });
+      });
       tbody.querySelectorAll('button[data-edit-id]').forEach(btn => {
         btn.addEventListener('click', () => {
           const p = patients.find(x => x.id === btn.dataset.editId);
@@ -619,11 +640,11 @@
       });
       tbody.querySelectorAll('button[data-del-id]').forEach(btn => {
         btn.addEventListener('click', () => {
-          if (!confirm('Delete this patient record?')) return;
+          if (!confirm('Delete this entry?')) return;
           patients = patients.filter(x => x.id !== btn.dataset.delId);
           savePatients();
           renderPatients();
-          showToast('Patient deleted.');
+          showToast('Entry deleted.');
         });
       });
     }
@@ -704,14 +725,24 @@
         return;
       }
       list.innerHTML = matches.map(p => `
-        <div class="flex items-center justify-between border border-slate-200 rounded-lg p-2.5">
+        <div class="flex items-center justify-between border border-slate-200 rounded-lg p-2.5 gap-2">
           <div>
             <div class="font-semibold text-slate-900 text-sm">${escapeHtml(p.name)}</div>
-            <div class="text-xs text-slate-500">${escapeHtml(p.time || 'TBD')} · ${escapeHtml(p.spec || '-')} · ${escapeHtml(p.tier || 'Simple')}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(p.time || 'TBD')} · ${escapeHtml(p.spec || '-')} (${escapeHtml(p.proc || '-')})</div>
           </div>
-          <span class="text-[11px] font-medium px-2 py-0.5 rounded border ${STATUS_BADGE[p.status] || 'bg-slate-100'}">${escapeHtml(p.status)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" data-cal-clone-id="${escapeHtml(p.id)}" class="text-xs font-medium text-emerald-700 hover:underline">+ Proc</button>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded border ${STATUS_BADGE[p.status] || 'bg-slate-100'}">${escapeHtml(p.status)}</span>
+          </div>
         </div>
       `).join('');
+
+      list.querySelectorAll('button[data-cal-clone-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = patients.find(x => x.id === btn.dataset.calCloneId);
+          if (p) openModal(p, '', true);
+        });
+      });
     }
 
     function exportCSV() {
@@ -741,6 +772,12 @@
     document.getElementById('closeModalX').addEventListener('click', closeModal);
     document.getElementById('patientModal').addEventListener('click', (e) => {
       if (e.target.id === 'patientModal') closeModal();
+    });
+
+    document.getElementById('modalAddAnotherProcBtn').addEventListener('click', () => {
+      const id = document.getElementById('editId').value;
+      const p = patients.find(x => x.id === id);
+      if (p) openModal(p, '', true);
     });
 
     document.getElementById('reqTargetInput').addEventListener('change', (e) => {
@@ -810,10 +847,10 @@
       };
       if (existing) {
         patients = patients.map(x => x.id === id ? rec : x);
-        showToast('Patient updated.');
+        showToast('Entry updated.');
       } else {
         patients.unshift(rec);
-        showToast('Patient added to tracker.');
+        showToast('New procedure entry added.');
       }
       savePatients();
       closeModal();
