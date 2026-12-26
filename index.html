@@ -5,100 +5,435 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dental Patient Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    input[type="date"],
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
-  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 class="text-lg font-semibold">Dental Patient Tracker</h1>
-      <p class="text-xs text-slate-500">Waitlist, Calendar & Main-View Notes/Photos</p>
-    </div>
-    <div class="flex items-center gap-2">
-      <button id="btnList" type="button" class="px-3 py-1.5 rounded-lg border text-sm font-medium bg-blue-600 text-white">Patient List</button>
-      <button id="btnCalendar" type="button" class="px-3 py-1.5 rounded-lg border text-sm font-medium bg-white text-slate-700">Calendar</button>
-      <button id="btnAdd" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium">+ Add Patient</button>
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+          DP
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight text-slate-900">Dental Patient Tracker</h1>
+          <p class="text-xs text-slate-500">Waitlist, Calendar &amp; Modal Photo/Notes</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+          <button id="btnList" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition">
+            Patient List
+          </button>
+          <button id="btnCalendar" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition">
+            Calendar
+          </button>
+        </div>
+        <button id="btnExport" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium">
+          Export CSV
+        </button>
+        <button id="btnAdd" type="button" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm">
+          + Add Patient
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto p-4 space-y-6">
-    <section id="listView" class="space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-slate-600 border-b">
-            <tr>
-              <th class="p-3">Patient</th>
-              <th class="p-3">Specialization & Procedure</th>
-              <th class="p-3">Status</th>
-              <th class="p-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="patientRows"></tbody>
-        </table>
-      </div>
+  <main class="max-w-6xl mx-auto p-4 space-y-5">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 z-50 rounded-lg bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 shadow-lg"></div>
 
-      <!-- Moved out of modal into main content -->
-      <section id="mainMediaNotes" class="bg-white rounded-xl border border-slate-200 p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="font-semibold text-slate-800">Mouth Picture & Clinical Notes</h2>
-          <span id="selectedPatientLabel" class="text-xs text-slate-500">No patient selected</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="space-y-2">
-            <label class="block text-xs font-medium text-slate-600">Mouth Picture (Intraoral Photo)</label>
-            <input id="mainPhotoInput" type="file" accept="image/*" class="block w-full text-sm text-slate-600" />
-            <img id="mainPhotoPreview" alt="Mouth picture preview" class="hidden max-h-60 rounded-lg border object-contain bg-slate-50" />
-          </div>
-          <div class="space-y-2">
-            <label for="mainNotesInput" class="block text-xs font-medium text-slate-600">Clinical Notes</label>
-            <textarea id="mainNotesInput" rows="6" class="w-full rounded-lg border border-slate-300 p-2.5 text-sm" placeholder="Select a patient to edit notes..."></textarea>
-            <button id="saveMainNotesBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-sm">Save Notes</button>
-          </div>
-        </div>
-      </section>
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <p class="text-xs font-medium text-slate-500">Total Patients</p>
+        <p id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        <p class="text-[11px] text-slate-400">All tracked records</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <p class="text-xs font-medium text-slate-500">Waitlist / Unscheduled</p>
+        <p id="kpiWaitlist" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400">Pending clinic schedule</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <p class="text-xs font-medium text-slate-500">Scheduled</p>
+        <p id="kpiScheduled" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400">Booked with date</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5">
+        <p class="text-xs font-medium text-slate-500">Medical Risk Flags</p>
+        <p id="kpiRisk" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+        <p class="text-[11px] text-slate-400">Precautions required</p>
+      </div>
     </section>
 
-    <section id="calendarView" class="hidden bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 id="calMonthTitle" class="font-semibold text-slate-800"></h2>
-        <div class="flex gap-2">
-          <button id="prevMonth" type="button" class="px-2.5 py-1 border rounded-lg text-sm">Prev</button>
-          <button id="nextMonth" type="button" class="px-2.5 py-1 border rounded-lg text-sm">Next</button>
+    <!-- PATIENT LIST VIEW -->
+    <section id="listView" class="space-y-4">
+      <!-- Search & Filters -->
+      <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center gap-3">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search name, occupation, tooth #, specialization, procedure, or note..."
+          class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <select id="filterSpec" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">All Specializations</option>
+        </select>
+        <select id="filterStatus" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="">All Statuses</option>
+          <option value="Waitlist / Unscheduled">Waitlist / Unscheduled</option>
+          <option value="Scheduled">Scheduled</option>
+          <option value="Checked-In">Checked-In</option>
+          <option value="In-Chair">In-Chair</option>
+          <option value="Completed">Completed</option>
+          <option value="Rescheduled / Cancelled">Rescheduled / Cancelled</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Photo</th>
+                <th class="px-4 py-3">Patient Details</th>
+                <th class="px-4 py-3">Appointment</th>
+                <th class="px-4 py-3">Specialization &amp; Procedure</th>
+                <th class="px-4 py-3">Medical Flags</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="patientRows" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
-      <div id="calGrid" class="grid grid-cols-7 gap-2 text-xs"></div>
+    </section>
+
+    <!-- CALENDAR VIEW -->
+    <section id="calendarView" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="prevMonth" type="button" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm hover:bg-slate-50">Prev</button>
+            <h2 id="calMonthTitle" class="text-base sm:text-lg font-bold text-slate-900 min-w-[150px] text-center"></h2>
+            <button id="nextMonth" type="button" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm hover:bg-slate-50">Next</button>
+            <button id="todayBtn" type="button" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm hover:bg-slate-50">Today</button>
+          </div>
+          <span id="calWaitlistBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            0 Unscheduled / Waitlist
+          </span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-slate-500 uppercase">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calGrid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- Selected Day Panel -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="selectedDayTitle" class="text-sm font-bold text-slate-900">Select a day</h3>
+          <button id="scheduleOnDayBtn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+            + Schedule on this day
+          </button>
+        </div>
+        <div id="selectedDayList" class="space-y-2 text-sm text-slate-600">
+          Tap any date on the calendar to view or schedule appointments.
+        </div>
+      </div>
     </section>
   </main>
 
-  <!-- Clean modal without mouth picture or clinical notes -->
-  <div id="patientModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 items-center justify-center p-4">
-    <form id="patientForm" class="bg-white rounded-xl border border-slate-200 w-full max-w-lg p-5 space-y-3">
-      <h2 class="font-semibold text-base">Patient Details</h2>
-      <input id="pName" required placeholder="Full name" class="w-full border rounded-lg px-3 py-2 text-sm" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="pSpec" placeholder="Specialization" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="pProc" placeholder="Procedure" class="border rounded-lg px-3 py-2 text-sm" />
+  <!-- ADD / EDIT PATIENT MODAL (Includes Mouth Picture Upload & Clinical Notes) -->
+  <div id="patientModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 items-center justify-center p-4 overflow-y-auto">
+    <form id="patientForm" class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl p-5 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 id="modalTitle" class="text-base font-bold text-slate-900">Add Patient</h2>
+        <button id="closeModalX" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <input id="pDate" type="date" class="border rounded-lg px-3 py-2 text-sm" />
-        <select id="pStatus" class="border rounded-lg px-3 py-2 text-sm">
-          <option value="Waitlist / Unscheduled">Waitlist / Unscheduled</option>
-          <option value="Scheduled">Scheduled</option>
-          <option value="Completed">Completed</option>
-        </select>
+
+      <input type="hidden" id="editId" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+          <input id="pName" required placeholder="e.g., Juan Dela Cruz" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Age</label>
+          <input id="pAge" type="number" min="0" max="120" placeholder="e.g., 28" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
+          <select id="pGender" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option value="">Select...</option>
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Other">Other</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Occupation</label>
+          <input id="pOccupation" placeholder="e.g., Student" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contact Number</label>
+          <input id="pContact" placeholder="e.g., 0917-000-0000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button id="cancelModal" type="button" class="px-3 py-1.5 border rounded-lg text-sm">Cancel</button>
-        <button type="submit" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm">Save Patient</button>
+
+      <!-- Optional Appointment -->
+      <div class="border-t border-slate-100 pt-3">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Appointment (Optional for Waitlist)</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date (Optional)</label>
+            <input id="pDate" type="date" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Time (Optional)</label>
+            <input id="pTime" type="time" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select id="pStatus" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <option value="Waitlist / Unscheduled">Waitlist / Unscheduled</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Checked-In">Checked-In</option>
+              <option value="In-Chair">In-Chair</option>
+              <option value="Completed">Completed</option>
+              <option value="Rescheduled / Cancelled">Rescheduled / Cancelled</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Specialization & Procedure -->
+      <div class="border-t border-slate-100 pt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Specialization</label>
+          <select id="pSpec" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Procedure</label>
+          <select id="pProc" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tooth # / Site</label>
+          <input id="pTooth" placeholder="e.g., #36 or #18" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <!-- Medical Flags -->
+      <div class="border-t border-slate-100 pt-3">
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Medical Risk Flags</label>
+        <input id="pFlags" placeholder="e.g., Hypertension, Blood thinner, Allergy (leave blank if none)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+      </div>
+
+      <!-- Mouth Picture Upload (Modal Only) -->
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Mouth Picture (Intraoral Photo)
+          </label>
+          <button id="modalRemovePhotoBtn" type="button" class="hidden text-xs text-rose-600 hover:underline">
+            Remove photo
+          </button>
+        </div>
+        <input
+          id="modalPhotoInput"
+          type="file"
+          accept="image/*"
+          class="block w-full text-xs sm:text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+        />
+        <div id="modalPhotoPreviewWrap" class="hidden border border-slate-200 rounded-xl p-2 bg-slate-50">
+          <img id="modalPhotoPreview" alt="Mouth picture preview" class="max-h-48 mx-auto rounded-lg object-contain" />
+        </div>
+      </div>
+
+      <!-- Clinical Notes (Modal Only) -->
+      <div class="border-t border-slate-100 pt-3 space-y-1.5">
+        <label for="pNotes" class="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+          Clinical Notes
+        </label>
+        <textarea
+          id="pNotes"
+          rows="4"
+          placeholder="Findings, treatment plan, anesthesia details, post-op notes..."
+          class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        ></textarea>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="cancelModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          Cancel
+        </button>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+          Save Patient
+        </button>
       </div>
     </form>
   </div>
 
-  <script>
-    const STORAGE_KEY = 'dental_tracker_v2';
-    let patients = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    let selectedId = patients[0]?.id || null;
-    let calDate = new Date(2026, 11, 1);
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="fixed inset-0 z-50 hidden bg-slate-900/85 items-center justify-center p-4">
+    <button id="closeLightbox" type="button" class="absolute top-4 right-4 text-white text-3xl leading-none">&times;</button>
+    <img id="lightboxImg" alt="Full size mouth picture" class="max-w-full max-h-[90vh] rounded-xl shadow-2xl" />
+  </div>
 
-    const saveStore = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+  <script>
+    const STORAGE_KEY = 'dental_patient_tracker_v3';
+
+    const PROCEDURES_BY_SPEC = {
+      'Oral Surgery': [
+        'Simple Extraction',
+        'Surgical / Impacted Extraction',
+        'Retained Root Removal',
+        'Alveoloplasty',
+        'Incision & Drainage',
+        'Biopsy'
+      ],
+      'Restorative / Operative': [
+        'Composite Restoration',
+        'Amalgam Restoration',
+        'Glass Ionomer Filling',
+        'Core Build-Up',
+        'Temporary Filling'
+      ],
+      'Endodontics': [
+        'Root Canal Treatment (Anterior)',
+        'Root Canal Treatment (Premolar/Molar)',
+        'Pulpotomy',
+        'Pulpectomy',
+        'Endodontic Retreatment'
+      ],
+      'Periodontics': [
+        'Oral Prophylaxis / Scaling & Polishing',
+        'Deep Scaling & Root Planing',
+        'Gingivectomy',
+        'Periodontal Follow-Up'
+      ],
+      'Prosthodontics': [
+        'Complete Denture',
+        'Removable Partial Denture',
+        'Crown Preparation',
+        'Bridge Work',
+        'Denture Repair / Reline'
+      ],
+      'Orthodontics': [
+        'Initial Ortho Consult',
+        'Bracket Bonding',
+        'Wire Adjustment',
+        'Retainer Delivery'
+      ],
+      'Pediatric Dentistry': [
+        'Fluoride Application',
+        'Pit & Fissure Sealant',
+        'Primary Tooth Extraction',
+        'Space Maintainer'
+      ]
+    };
+
+    const STATUS_BADGE = {
+      'Waitlist / Unscheduled': 'bg-amber-50 text-amber-700 border-amber-200',
+      'Scheduled': 'bg-blue-50 text-blue-700 border-blue-200',
+      'Checked-In': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      'In-Chair': 'bg-purple-50 text-purple-700 border-purple-200',
+      'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      'Rescheduled / Cancelled': 'bg-slate-100 text-slate-600 border-slate-200'
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function loadPatients() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        showToast('Storage unavailable (Incognito/restricted mode).');
+      }
+      return [];
+    }
+
+    let patients = loadPatients();
+    let modalPhotoData = '';
+    let calCursor = new Date(2026, 11, 1);
+    let selectedDayISO = '2026-12-26';
+
+    function savePatients() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+      } catch (e) {
+        showToast('Storage limit reached. Try removing large photos or exporting CSV.');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function populateSpecDropdowns() {
+      const specs = Object.keys(PROCEDURES_BY_SPEC);
+      const filterSpec = document.getElementById('filterSpec');
+      const pSpec = document.getElementById('pSpec');
+
+      filterSpec.innerHTML = '<option value="">All Specializations</option>' +
+        specs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+      pSpec.innerHTML = specs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      updateProcedureOptions(pSpec.value);
+    }
+
+    function updateProcedureOptions(spec, keepValue = '') {
+      const pProc = document.getElementById('pProc');
+      const list = PROCEDURES_BY_SPEC[spec] || [];
+      pProc.innerHTML = list.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      if (keepValue && list.includes(keepValue)) pProc.value = keepValue;
+    }
+
+    function syncModalPhotoPreview() {
+      const wrap = document.getElementById('modalPhotoPreviewWrap');
+      const img = document.getElementById('modalPhotoPreview');
+      const rm = document.getElementById('modalRemovePhotoBtn');
+      if (modalPhotoData) {
+        img.src = modalPhotoData;
+        wrap.classList.remove('hidden');
+        rm.classList.remove('hidden');
+      } else {
+        img.src = '';
+        wrap.classList.add('hidden');
+        rm.classList.add('hidden');
+      }
+    }
 
     function closeModal() {
       const m = document.getElementById('patientModal');
@@ -106,131 +441,352 @@
       m.classList.remove('flex');
     }
 
+    function openModal(patient = null, prefillDate = '') {
+      document.getElementById('patientForm').reset();
+      document.getElementById('editId').value = patient ? patient.id : '';
+      document.getElementById('modalTitle').textContent = patient ? 'Edit Patient' : 'Add Patient';
+
+      const defaultSpec = patient?.spec || 'Oral Surgery';
+      document.getElementById('pSpec').value = defaultSpec;
+      updateProcedureOptions(defaultSpec, patient?.proc || '');
+
+      document.getElementById('pName').value = patient?.name || '';
+      document.getElementById('pAge').value = patient?.age || '';
+      document.getElementById('pGender').value = patient?.gender || '';
+      document.getElementById('pOccupation').value = patient?.occupation || '';
+      document.getElementById('pContact').value = patient?.contact || '';
+      document.getElementById('pDate').value = patient?.date || prefillDate || '';
+      document.getElementById('pTime').value = patient?.time || '';
+      document.getElementById('pStatus').value = patient?.status || (prefillDate ? 'Scheduled' : 'Waitlist / Unscheduled');
+      document.getElementById('pTooth').value = patient?.tooth || '';
+      document.getElementById('pFlags').value = patient?.flags || '';
+      document.getElementById('pNotes').value = patient?.notes || '';
+
+      modalPhotoData = patient?.photo || '';
+      syncModalPhotoPreview();
+
+      const m = document.getElementById('patientModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
     function setView(view) {
       closeModal();
       const isCal = view === 'calendar';
       document.getElementById('listView').classList.toggle('hidden', isCal);
       document.getElementById('calendarView').classList.toggle('hidden', !isCal);
-      document.getElementById('btnList').className = `px-3 py-1.5 rounded-lg border text-sm font-medium ${!isCal ? 'bg-blue-600 text-white' : 'bg-white text-slate-700'}`;
-      document.getElementById('btnCalendar').className = `px-3 py-1.5 rounded-lg border text-sm font-medium ${isCal ? 'bg-blue-600 text-white' : 'bg-white text-slate-700'}`;
+
+      const btnList = document.getElementById('btnList');
+      const btnCal = document.getElementById('btnCalendar');
+      btnList.className = `px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition ${!isCal ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+      btnCal.className = `px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition ${isCal ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+
       if (isCal) renderCalendar();
     }
 
+    function updateKPIs() {
+      document.getElementById('kpiTotal').textContent = patients.length;
+      document.getElementById('kpiWaitlist').textContent = patients.filter(p => !p.date || p.status === 'Waitlist / Unscheduled').length;
+      document.getElementById('kpiScheduled').textContent = patients.filter(p => p.date && p.status === 'Scheduled').length;
+      document.getElementById('kpiRisk').textContent = patients.filter(p => (p.flags || '').trim().length > 0).length;
+      document.getElementById('calWaitlistBadge').textContent = `${patients.filter(p => !p.date || p.status === 'Waitlist / Unscheduled').length} Unscheduled / Waitlist`;
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById('lightboxImg').src = src;
+      const lb = document.getElementById('lightbox');
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+
     function renderPatients() {
+      updateKPIs();
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const fSpec = document.getElementById('filterSpec').value;
+      const fStatus = document.getElementById('filterStatus').value;
+
+      const filtered = patients.filter(p => {
+        if (fSpec && p.spec !== fSpec) return false;
+        if (fStatus && p.status !== fStatus) return false;
+        if (!q) return true;
+        return [p.name, p.occupation, p.tooth, p.spec, p.proc, p.notes, p.flags]
+          .some(v => String(v || '').toLowerCase().includes(q));
+      });
+
       const tbody = document.getElementById('patientRows');
-      tbody.innerHTML = patients.map(p => `
-        <tr class="border-b ${p.id === selectedId ? 'bg-blue-50/60' : ''}">
-          <td class="p-3 font-medium">${p.name}</td>
-          <td class="p-3">${p.spec || '-'} · ${p.proc || '-'}</td>
-          <td class="p-3">${p.status}</td>
-          <td class="p-3"><button type="button" onclick="selectPatient('${p.id}')" class="text-blue-600 underline">Notes & Photo</button></td>
-        </tr>
-      `).join('') || '<tr><td colspan="4" class="p-4 text-slate-500">No patients yet. Click + Add Patient.</td></tr>';
-      renderSelectedPanel();
-    }
-
-    function selectPatient(id) {
-      selectedId = id;
-      renderPatients();
-    }
-
-    function renderSelectedPanel() {
-      const p = patients.find(x => x.id === selectedId);
-      const label = document.getElementById('selectedPatientLabel');
-      const notes = document.getElementById('mainNotesInput');
-      const img = document.getElementById('mainPhotoPreview');
-      if (!p) {
-        label.textContent = 'No patient selected';
-        notes.value = '';
-        img.classList.add('hidden');
-        return;
-      }
-      label.textContent = `${p.name} (${p.status})`;
-      notes.value = p.notes || '';
-      if (p.photo) {
-        img.src = p.photo;
-        img.classList.remove('hidden');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 text-sm">No patients found. Click <strong>+ Add Patient</strong> to list your waitlist.</td></tr>';
       } else {
-        img.classList.add('hidden');
+        tbody.innerHTML = filtered.map(p => {
+          const badge = STATUS_BADGE[p.status] || 'bg-slate-100 text-slate-700 border-slate-200';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">
+                ${p.photo
+                  ? `<img src="${p.photo}" alt="Mouth photo" data-photo-id="${escapeHtml(p.id)}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 cursor-pointer" title="Tap to view" />`
+                  : `<div class="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400">No img</div>`
+                }
+              </td>
+              <td class="px-4 py-3">
+                <div class="font-semibold text-slate-900">${escapeHtml(p.name)}</div>
+                <div class="text-xs text-slate-500">${[p.age ? p.age + 'y' : '', p.gender, p.occupation].filter(Boolean).join(' · ') || 'No demographics'}</div>
+                ${p.contact ? `<div class="text-[11px] text-slate-400">${escapeHtml(p.contact)}</div>` : ''}
+                ${p.notes ? `<div class="text-[11px] text-slate-500 mt-1 line-clamp-1">${escapeHtml(p.notes)}</div>` : ''}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                ${p.date
+                  ? `<div class="font-medium text-slate-800">${escapeHtml(p.date)}</div><div class="text-xs text-slate-500">${escapeHtml(p.time || 'TBD')}</div>`
+                  : `<span class="text-xs font-medium text-amber-700">Unscheduled</span>`
+                }
+              </td>
+              <td class="px-4 py-3">
+                <div class="text-xs font-semibold text-blue-700">${escapeHtml(p.spec || '-')}</div>
+                <div class="text-xs text-slate-700">${escapeHtml(p.proc || '-')}${p.tooth ? ` (${escapeHtml(p.tooth)})` : ''}</div>
+              </td>
+              <td class="px-4 py-3">
+                ${p.flags
+                  ? `<span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">${escapeHtml(p.flags)}</span>`
+                  : `<span class="text-xs text-slate-400">None</span>`
+                }
+              </td>
+              <td class="px-4 py-3">
+                <select data-status-id="${escapeHtml(p.id)}" class="text-xs font-medium rounded-lg border px-2 py-1 ${badge}">
+                  ${Object.keys(STATUS_BADGE).map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                <button type="button" data-edit-id="${escapeHtml(p.id)}" class="text-xs font-medium text-blue-600 hover:underline">Edit</button>
+                <button type="button" data-del-id="${escapeHtml(p.id)}" class="text-xs font-medium text-rose-600 hover:underline">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
       }
+
+      tbody.querySelectorAll('img[data-photo-id]').forEach(img => {
+        img.addEventListener('click', () => {
+          const p = patients.find(x => x.id === img.dataset.photoId);
+          if (p?.photo) openLightbox(p.photo);
+        });
+      });
+      tbody.querySelectorAll('select[data-status-id]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const p = patients.find(x => x.id === sel.dataset.statusId);
+          if (p) {
+            p.status = sel.value;
+            savePatients();
+            renderPatients();
+          }
+        });
+      });
+      tbody.querySelectorAll('button[data-edit-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = patients.find(x => x.id === btn.dataset.editId);
+          if (p) openModal(p);
+        });
+      });
+      tbody.querySelectorAll('button[data-del-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!confirm('Delete this patient record?')) return;
+          patients = patients.filter(x => x.id !== btn.dataset.delId);
+          savePatients();
+          renderPatients();
+          showToast('Patient deleted.');
+        });
+      });
+    }
+
+    function compressImage(file, maxW = 900, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxW) {
+              height = Math.round((height * maxW) / width);
+              width = maxW;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function renderCalendar() {
-      const year = calDate.getFullYear();
-      const month = calDate.getMonth();
-      document.getElementById('calMonthTitle').textContent = calDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      updateKPIs();
+      const year = calCursor.getFullYear();
+      const month = calCursor.getMonth();
+      document.getElementById('calMonthTitle').textContent = calCursor.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
       const firstDay = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const grid = document.getElementById('calGrid');
-      const cells = [];
-      for (let i = 0; i < firstDay; i++) cells.push('<div class="h-20 rounded border bg-slate-50"></div>');
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += '<div class="min-h-[76px] rounded-lg border border-slate-100 bg-slate-50/70"></div>';
+      }
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const matches = patients.filter(p => p.date === iso);
-        cells.push(`
-          <div class="h-20 rounded border p-1.5 bg-white flex flex-col justify-between">
-            <span class="font-semibold text-slate-700">${d}</span>
-            <div class="space-y-0.5 overflow-hidden">
-              ${matches.map(m => `<div class="truncate text-[10px] bg-blue-100 text-blue-800 rounded px-1">${m.name}</div>`).join('')}
+        const isSel = iso === selectedDayISO;
+        html += `
+          <button type="button" data-day="${iso}" class="min-h-[76px] rounded-lg border p-1.5 text-left flex flex-col justify-between transition ${isSel ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <span class="text-xs font-semibold ${isSel ? 'text-blue-700' : 'text-slate-700'}">${d}</span>
+            <div class="space-y-0.5 w-full overflow-hidden">
+              ${matches.slice(0, 2).map(m => `<div class="truncate text-[10px] font-medium bg-blue-100 text-blue-800 rounded px-1">${escapeHtml(m.name)}</div>`).join('')}
+              ${matches.length > 2 ? `<div class="text-[10px] text-slate-500">+${matches.length - 2} more</div>` : ''}
             </div>
-          </div>
-        `);
+          </button>
+        `;
       }
-      grid.innerHTML = cells.join('');
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('button[data-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDayISO = btn.dataset.day;
+          renderCalendar();
+        });
+      });
+
+      renderSelectedDay();
     }
 
+    function renderSelectedDay() {
+      document.getElementById('selectedDayTitle').textContent = selectedDayISO
+        ? `Appointments on ${selectedDayISO}`
+        : 'Select a day';
+      const matches = patients.filter(p => p.date === selectedDayISO);
+      const list = document.getElementById('selectedDayList');
+      if (!matches.length) {
+        list.innerHTML = '<p class="text-xs text-slate-400">No patients scheduled on this date.</p>';
+        return;
+      }
+      list.innerHTML = matches.map(p => `
+        <div class="flex items-center justify-between border border-slate-200 rounded-lg p-2.5">
+          <div>
+            <div class="font-semibold text-slate-900 text-sm">${escapeHtml(p.name)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(p.time || 'TBD')} · ${escapeHtml(p.spec || '-')} (${escapeHtml(p.proc || '-')})</div>
+          </div>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded border ${STATUS_BADGE[p.status] || 'bg-slate-100'}">${escapeHtml(p.status)}</span>
+        </div>
+      `).join('');
+    }
+
+    function exportCSV() {
+      const headers = ['Name', 'Age', 'Gender', 'Occupation', 'Contact', 'Date', 'Time', 'Status', 'Specialization', 'Procedure', 'Tooth/Site', 'Medical Flags', 'Notes'];
+      const rows = patients.map(p => [
+        p.name, p.age, p.gender, p.occupation, p.contact, p.date, p.time, p.status, p.spec, p.proc, p.tooth, p.flags, p.notes
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dental_patient_tracker.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV exported.');
+    }
+
+    // Event bindings
     document.getElementById('btnList').addEventListener('click', () => setView('list'));
     document.getElementById('btnCalendar').addEventListener('click', () => setView('calendar'));
-    document.getElementById('prevMonth').addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
-    document.getElementById('nextMonth').addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
+    document.getElementById('btnExport').addEventListener('click', exportCSV);
+    document.getElementById('btnAdd').addEventListener('click', () => openModal());
     document.getElementById('cancelModal').addEventListener('click', closeModal);
+    document.getElementById('closeModalX').addEventListener('click', closeModal);
+    document.getElementById('patientModal').addEventListener('click', (e) => {
+      if (e.target.id === 'patientModal') closeModal();
+    });
 
-    document.getElementById('btnAdd').addEventListener('click', () => {
-      document.getElementById('patientForm').reset();
-      const m = document.getElementById('patientModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+    document.getElementById('pSpec').addEventListener('change', (e) => updateProcedureOptions(e.target.value));
+    document.getElementById('searchInput').addEventListener('input', renderPatients);
+    document.getElementById('filterSpec').addEventListener('change', renderPatients);
+    document.getElementById('filterStatus').addEventListener('change', renderPatients);
+
+    document.getElementById('prevMonth').addEventListener('click', () => { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(); });
+    document.getElementById('nextMonth').addEventListener('click', () => { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(); });
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      const now = new Date();
+      calCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+      selectedDayISO = now.toISOString().slice(0, 10);
+      renderCalendar();
+    });
+    document.getElementById('scheduleOnDayBtn').addEventListener('click', () => openModal(null, selectedDayISO));
+
+    document.getElementById('modalPhotoInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        modalPhotoData = await compressImage(file);
+        syncModalPhotoPreview();
+      } catch (err) {
+        showToast('Could not process image.');
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('modalRemovePhotoBtn').addEventListener('click', () => {
+      modalPhotoData = '';
+      syncModalPhotoPreview();
     });
 
     document.getElementById('patientForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const existing = id ? patients.find(x => x.id === id) : null;
       const rec = {
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        id: id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
         name: document.getElementById('pName').value.trim(),
-        spec: document.getElementById('pSpec').value.trim(),
-        proc: document.getElementById('pProc').value.trim(),
+        age: document.getElementById('pAge').value.trim(),
+        gender: document.getElementById('pGender').value,
+        occupation: document.getElementById('pOccupation').value.trim(),
+        contact: document.getElementById('pContact').value.trim(),
         date: document.getElementById('pDate').value,
+        time: document.getElementById('pTime').value,
         status: document.getElementById('pStatus').value,
-        notes: '',
-        photo: ''
+        spec: document.getElementById('pSpec').value,
+        proc: document.getElementById('pProc').value,
+        tooth: document.getElementById('pTooth').value.trim(),
+        flags: document.getElementById('pFlags').value.trim(),
+        notes: document.getElementById('pNotes').value,
+        photo: modalPhotoData
       };
-      patients.unshift(rec);
-      selectedId = rec.id;
-      saveStore();
+      if (existing) {
+        patients = patients.map(x => x.id === id ? rec : x);
+        showToast('Patient updated.');
+      } else {
+        patients.unshift(rec);
+        showToast('Patient added to tracker.');
+      }
+      savePatients();
       closeModal();
       renderPatients();
+      if (!document.getElementById('calendarView').classList.contains('hidden')) renderCalendar();
     });
 
-    document.getElementById('saveMainNotesBtn').addEventListener('click', () => {
-      const p = patients.find(x => x.id === selectedId);
-      if (!p) return;
-      p.notes = document.getElementById('mainNotesInput').value;
-      saveStore();
+    document.getElementById('closeLightbox').addEventListener('click', () => {
+      const lb = document.getElementById('lightbox');
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
     });
 
-    document.getElementById('mainPhotoInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      const p = patients.find(x => x.id === selectedId);
-      if (!file || !p) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        p.photo = reader.result;
-        saveStore();
-        renderSelectedPanel();
-      };
-      reader.readAsDataURL(file);
-    });
-
+    // Init
+    populateSpecDropdowns();
+    setView('list');
     renderPatients();
   </script>
 </body>
